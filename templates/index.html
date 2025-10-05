@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faculty Schedule Generator</title>
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-5">
+        <h1 class="text-center">Faculty Schedule Generator</h1>
+        <p class="text-center">Upload files to generate faculty schedules and educational materials according to CBME</p>
+
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <form id="uploadForm" enctype="multipart/form-data">
+                    <div class="form-group">
+                        <label for="fileInput">Upload Files (PDF, DOCX, XLSX)</label>
+                        <input type="file" class="form-control-file" id="fileInput" multiple accept=".pdf,.docx,.xlsx">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Upload and Process</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="results" class="mt-5" style="display: none;">
+            <h3>Processing Results</h3>
+            <div id="scheduleOutput"></div>
+            <div id="materialsOutput"></div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script>
+        $(document).ready(function() {
+            $('#uploadForm').on('submit', function(e) {
+                e.preventDefault();
+                var formData = new FormData();
+                var files = $('#fileInput')[0].files;
+                for (var i = 0; i < files.length; i++) {
+                    formData.append('files', files[i]);
+                }
+
+                $.ajax({
+                    url: '/upload',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function(response) {
+                        alert('Files uploaded successfully. Generating schedule...');
+                        generateSchedule();
+                    },
+                    error: function(xhr, status, error) {
+                        alert('Error uploading files: ' + error);
+                    }
+                });
+            });
+        });
+
+        function generateSchedule() {
+            $.ajax({
+                url: '/generate_schedule',
+                type: 'POST',
+                success: function(response) {
+                    $('#results').show();
+                    var downloadLink = '<a href="' + response.download_url + '" class="btn btn-success" target="_blank">Download Excel File</a>';
+                    $('#scheduleOutput').html('<p>' + response.message + '</p>' + downloadLink);
+                },
+                error: function(xhr, status, error) {
+                    var errorMsg = JSON.parse(xhr.responseText).error;
+                    alert('Error generating schedule: ' + errorMsg);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
